@@ -1,8 +1,9 @@
+
 name: Daily algorithm commit
 
 on:
   schedule:
-    - cron: '0 23 * * *' # 08:00 KST on following day
+    - cron: '0 23 * * *'
   workflow_dispatch:
 
 permissions:
@@ -13,9 +14,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select random two days per week
+        id: days
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime
+          import random
+          from zoneinfo import ZoneInfo
+
+          today = datetime.datetime.now(ZoneInfo("Asia/Seoul")).date()
+          monday = today - datetime.timedelta(days=today.weekday())
+          days = random.Random(monday.isoformat()).sample(range(7), 2)
+
+          print("selected=" + str(today.weekday() in days).lower())
+          PY
+
       - name: Generate today's solution
+        if: steps.days.outputs.selected == 'true' || github.event_name == 'workflow_dispatch'
         run: python3 generate.py
+
       - name: Commit and push
+        if: steps.days.outputs.selected == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           git config user.name 'damanegi2005'
           git config user.email '211348392+damanegi2005@users.noreply.github.com'
